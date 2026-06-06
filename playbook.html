@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Playbook Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0d1117;--panel:#161b2e;--border:#2a2f45;--text:#e6edf3;--text2:#8b949e;--accent:#3b82f6;--green:#22c55e;--yellow:#eab308;--red:#ef4444;--radius:8px}
+body{font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);height:100vh;overflow:hidden;display:flex;flex-direction:column}
+button{font-family:inherit;cursor:pointer;border:none;outline:none}
+input,textarea,select{font-family:inherit;outline:none}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+
+/* TOP BAR */
+.topbar{height:48px;background:var(--panel);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;padding:0 16px;flex-shrink:0;z-index:50}
+.topbar .logo{font-size:15px;font-weight:800;color:var(--accent);letter-spacing:-.02em;display:flex;align-items:center;gap:8px}
+.topbar .logo span{width:28px;height:28px;background:var(--accent);border-radius:6px;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px}
+.mode-toggle{display:flex;background:#0d1117;border-radius:24px;padding:3px;gap:2px}
+.mode-toggle button{padding:7px 18px;border-radius:20px;font-size:12px;font-weight:600;color:var(--text2);background:transparent;transition:.2s}
+.mode-toggle button.active{background:var(--accent);color:#fff}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.icon-btn{width:34px;height:34px;border-radius:8px;background:transparent;color:var(--text2);display:flex;align-items:center;justify-content:center;font-size:16px;transition:.15s}
+.icon-btn:hover{background:var(--border);color:var(--text)}
+
+/* MODE VIEWS */
+.mode-view{flex:1;display:none;overflow:hidden;animation:fadeIn .3s}
+.mode-view.active{display:flex;flex-direction:column}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+
+/* PRE-MATCH LAYOUT */
+.pre-match{display:flex;flex:1;overflow:hidden}
+.side-panel{width:280px;background:var(--panel);border-right:1px solid var(--border);display:flex;flex-direction:column;flex-shrink:0;overflow:hidden}
+.side-panel.right{border-right:none;border-left:1px solid var(--border)}
+.panel-title{font-size:13px;font-weight:700;padding:12px 14px 8px;color:var(--text);display:flex;align-items:center;justify-content:space-between}
+.panel-title small{font-weight:500;color:var(--text2);font-size:11px}
+
+/* PLAYER LIST */
+.player-list{flex:1;overflow-y:auto;padding:0 8px 8px}
+.player-row{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:6px;background:#1a2035;border:1px solid transparent;margin-bottom:3px;transition:.12s}
+.player-row:hover{border-color:var(--border);background:#1e2640}
+.player-row .num{width:26px;height:26px;border-radius:50%;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;cursor:pointer}
+.player-row .pname{flex:1;font-size:12px;font-weight:500;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.player-row .pname[contenteditable]{cursor:text;border-bottom:1px dashed transparent}
+.player-row .pname[contenteditable]:focus{border-bottom-color:var(--accent)}
+.player-row .pos-badge{font-size:9px;font-weight:700;padding:2px 6px;border-radius:3px;background:var(--border);color:var(--text2);flex-shrink:0}
+.player-row .drag-handle{cursor:grab;color:var(--text2);font-size:14px;flex-shrink:0;opacity:.5}
+.player-row.sub{opacity:.6}
+.panel-footer{padding:8px 10px;border-top:1px solid var(--border);flex-shrink:0}
+.btn{padding:8px 16px;border-radius:6px;font-size:12px;font-weight:600;transition:.15s}
+.btn-primary{background:var(--accent);color:#fff}.btn-primary:hover{background:#2563eb}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--text2)}.btn-outline:hover{border-color:var(--accent);color:var(--text)}
+.btn-full{width:100%}
+.btn-danger{background:var(--red);color:#fff}
+
+/* PITCH AREA */
+.pitch-area{flex:1;display:flex;flex-direction:column;overflow:hidden;position:relative;background:#0a0f1a}
+.draw-toolbar{display:flex;align-items:center;gap:4px;padding:6px 10px;background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0}
+.draw-toolbar button{padding:5px 10px;border-radius:5px;font-size:11px;font-weight:600;color:var(--text2);background:transparent;transition:.15s}
+.draw-toolbar button:hover{background:var(--border)}
+.draw-toolbar button.active{background:var(--accent);color:#fff}
+.draw-toolbar select{background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;border-radius:5px;font-size:11px;font-weight:600;margin-left:auto}
+.pitch-container{flex:1;display:flex;align-items:center;justify-content:center;padding:10px;overflow:hidden}
+.pitch-svg{max-width:100%;max-height:100%;filter:drop-shadow(0 0 30px rgba(0,0,0,.5))}
+
+/* TOKENS on pitch */
+.token{cursor:grab;transition:transform .4s ease}
+.token:active{cursor:grabbing}
+.token circle.main{stroke:#fff;stroke-width:1.5}
+.token text.num{fill:#fff;font-size:11px;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.token text.lbl{fill:rgba(255,255,255,.85);font-size:7px;font-weight:600;text-anchor:middle;pointer-events:none}
+
+/* OPPONENT PANEL */
+.opp-input-row{display:flex;gap:6px;padding:10px 10px 6px}
+.opp-input-row input{flex:1;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:7px 10px;border-radius:6px;font-size:12px}
+.opp-list{flex:1;overflow-y:auto;padding:0 8px}
+.opp-row{display:flex;align-items:center;gap:6px;padding:5px 8px;border-radius:6px;background:#1a2035;margin-bottom:3px;position:relative}
+.opp-row .num{width:24px;height:24px;border-radius:50%;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.opp-row .oname{flex:1;font-size:11px;font-weight:500}
+.opp-row .opos{font-size:9px;font-weight:700;padding:2px 5px;border-radius:3px;background:var(--border);color:var(--text2)}
+.opp-row .rating-pill{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;color:#000;flex-shrink:0}
+.opp-row .note-tip{display:none;position:absolute;bottom:100%;left:10px;background:#1e293b;color:var(--text);font-size:10px;padding:6px 10px;border-radius:6px;width:200px;z-index:10;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.opp-row:hover .note-tip{display:block}
+.tac-notes{margin:8px 10px;flex-shrink:0}
+.tac-notes textarea{width:100%;background:var(--bg);border:1px solid var(--border);color:var(--text);padding:8px;border-radius:6px;font-size:11px;resize:none;height:80px}
+
+/* SKELETON */
+.skeleton{background:linear-gradient(90deg,#1a2035 25%,#252e45 50%,#1a2035 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:6px;height:36px;margin-bottom:4px}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+
+/* BOTTOM BAR */
+.bottom-bar{height:46px;background:var(--panel);border-top:1px solid var(--border);display:flex;align-items:center;padding:0 16px;gap:8px;flex-shrink:0;z-index:50}
+.rec-dot{width:8px;height:8px;border-radius:50%;background:var(--red);animation:pulse 1s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+
+/* POST-MATCH */
+.post-match{flex:1;overflow-y:auto;padding:16px}
+.match-input-row{display:flex;gap:8px;max-width:600px;margin:0 auto 16px}
+.match-input-row input{flex:1;background:var(--panel);border:1px solid var(--border);color:var(--text);padding:9px 14px;border-radius:8px;font-size:13px}
+.teams-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.team-card{background:var(--panel);border-radius:var(--radius);border:1px solid var(--border);overflow:hidden}
+.team-card-head{padding:10px 14px;font-size:14px;font-weight:700;display:flex;align-items:center;gap:8px}
+.team-card-head .dot{width:10px;height:10px;border-radius:50%}
+.mini-pitch{width:100%;height:220px;background:#1a3d20}
+.post-table{width:100%;border-collapse:collapse}
+.post-table th{text-align:left;padding:6px 10px;font-size:10px;font-weight:700;color:var(--text2);border-bottom:1px solid var(--border)}
+.post-table td{padding:6px 10px;font-size:11px;border-bottom:1px solid #1a2035}
+.post-table tr.best{border-left:3px solid #eab308}
+.post-table .r-pill{display:inline-block;padding:2px 7px;border-radius:4px;font-weight:700;font-size:10px;color:#000}
+.score-banner{text-align:center;padding:12px;font-size:22px;font-weight:800;color:var(--text);margin-bottom:12px}
+.score-banner span{color:var(--accent)}
+
+/* TIMELINE */
+.timeline-section{background:var(--panel);border-radius:var(--radius);border:1px solid var(--border);padding:14px;margin-bottom:16px}
+.timeline-section h3{font-size:12px;font-weight:700;margin-bottom:10px;color:var(--text2)}
+.timeline-bar{height:4px;background:var(--border);border-radius:2px;position:relative;margin:20px 0}
+.tl-dot{position:absolute;top:-6px;width:16px;height:16px;border-radius:50%;background:var(--accent);cursor:pointer;transform:translateX(-50%);transition:.15s}
+.tl-dot:hover{transform:translateX(-50%) scale(1.3)}
+.moment-popup{position:fixed;background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px 16px;font-size:12px;max-width:280px;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.5);display:none}
+
+/* STATS COMPARISON */
+.stats-grid{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.stat-box{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:12px;text-align:center}
+.stat-box .stat-label{font-size:10px;font-weight:600;color:var(--text2);margin-bottom:6px}
+.stat-box .stat-bars{display:flex;gap:4px;align-items:flex-end;justify-content:center;height:40px;margin-bottom:4px}
+.stat-box .sbar{width:30px;border-radius:3px 3px 0 0;transition:height .8s ease}
+.stat-box .stat-vals{display:flex;justify-content:center;gap:12px;font-size:11px;font-weight:700}
+.stat-box .sv-home{color:var(--accent)}.stat-box .sv-away{color:var(--red)}
+
+/* SPINNER */
+.spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite;margin:20px auto}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hidden{display:none!important}
+
+/* PRINT */
+@media print{.topbar,.bottom-bar,.draw-toolbar,.mode-toggle,.icon-btn{display:none!important}.side-panel{width:250px;border:1px solid #ccc}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<div class="topbar">
+  <div class="logo"><span>⚽</span>Playbook Live</div>
+  <div class="mode-toggle">
+    <button class="active" onclick="switchMode('pre')">Pre-Match Planning</button>
+    <button onclick="switchMode('post')">Post-Match Analysis</button>
+  </div>
+  <div class="topbar-right">
+    <button class="icon-btn" onclick="window.print()" title="Export / Print">🖨</button>
+    <button class="icon-btn" title="Settings">⚙</button>
+  </div>
+</div>
+
+<!-- ==================== MODE 1: PRE-MATCH ==================== -->
+<div id="preMode" class="mode-view active">
+<div class="pre-match">
+
+  <!-- LEFT: Our Squad -->
+  <div class="side-panel" id="squadPanel">
+    <div class="panel-title">Our Squad <small>16 players</small></div>
+    <div class="player-list" id="squadList"></div>
+    <div class="panel-footer"><button class="btn btn-primary btn-full" onclick="saveLineup()">💾 Save Lineup</button></div>
+  </div>
+
+  <!-- CENTER: Pitch -->
+  <div class="pitch-area">
+    <div class="draw-toolbar">
+      <button class="active" data-tool="select" onclick="setDrawTool('select',this)">☝ Select</button>
+      <button data-tool="arrow" onclick="setDrawTool('arrow',this)">➜ Arrow</button>
+      <button data-tool="dashed" onclick="setDrawTool('dashed',this)">┅ Dashed</button>
+      <button data-tool="curved" onclick="setDrawTool('curved',this)">↝ Curved</button>
+      <button data-tool="eraser" onclick="clearDrawings()">🗑 Clear</button>
+      <select id="formationSelect" onchange="changeFormation(this.value)">
+        <option value="433">4-3-3</option>
+        <option value="442">4-4-2</option>
+        <option value="352">3-5-2</option>
+        <option value="4231">4-2-3-1</option>
+        <option value="532">5-3-2</option>
+      </select>
+    </div>
+    <div class="pitch-container" id="pitchContainer"></div>
+  </div>
+
+  <!-- RIGHT: Opponent Analysis -->
+  <div class="side-panel right">
+    <div class="panel-title">Opponent Analysis</div>
+    <div class="opp-input-row">
+      <input id="oppName" placeholder="Opponent team name..." value="Arsenal">
+      <button class="btn btn-primary" onclick="fetchOpponent()">🤖 Fetch</button>
+    </div>
+    <div class="opp-list" id="oppList"></div>
+    <div class="tac-notes">
+      <textarea placeholder="Tactical notes..."></textarea>
+    </div>
+    <div class="panel-footer"><button class="btn btn-outline btn-full" onclick="window.print()">📄 Export PDF</button></div>
+  </div>
+
+</div>
+
+<!-- BOTTOM: Playback -->
+<div class="bottom-bar">
+  <button class="btn btn-outline" id="btnRecord" onclick="toggleRecord()">⏺ Record</button>
+  <button class="btn btn-outline" id="btnPlay" onclick="playBack()">▶ Play</button>
+  <button class="btn btn-outline" onclick="stopPlayback()">⏹ Stop</button>
+  <div id="recIndicator" class="rec-dot hidden"></div>
+  <span id="frameCount" style="font-size:11px;color:var(--text2);margin-left:auto"></span>
+</div>
+</div>
+
+<!-- ==================== MODE 2: POST-MATCH ==================== -->
+<div id="postMode" class="mode-view">
+<div class="post-match">
+  <div class="match-input-row">
+    <input id="matchInput" placeholder="e.g. Man City vs Brighton, Apr 2025">
+    <button class="btn btn-primary" onclick="analyseMatch()">🤖 Analyse with AI</button>
+  </div>
+  <div id="postLoading" class="hidden"><div class="spinner"></div></div>
+  <div id="postResults" class="hidden">
+    <div id="scoreBanner" class="score-banner"></div>
+    <div class="teams-grid">
+      <div class="team-card" id="homeCard"></div>
+      <div class="team-card" id="awayCard"></div>
+    </div>
+    <div class="timeline-section">
+      <h3>Key Moments</h3>
+      <div class="timeline-bar" id="timelineBar"></div>
+    </div>
+    <div class="stats-grid" id="statsGrid"></div>
+  </div>
+  <div id="postError" class="hidden" style="text-align:center;color:var(--red);padding:20px"></div>
+</div>
+</div>
+
+<div class="moment-popup" id="momentPopup"></div>
+
+<script>
+const GEMINI_KEY = "AIzaSyDPhTtIQ13WcDd9YYVarTHIPBD4Kdcx_XA";
+const GEMINI_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${GEMINI_KEY}`;
+async function callGemini(prompt){
+  const r=await fetch(GEMINI_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({contents:[{parts:[{text:prompt}]}]})});
+  const d=await r.json(); let t=d.candidates[0].content.parts[0].text;
+  t=t.replace(/```json\n?/g,'').replace(/```\n?/g,'').trim(); return JSON.parse(t);
+}
+
+// ── SQUAD DATA ──
+const defaultSquad=[
+  {n:1,name:"Ederson",pos:"GK"},{n:2,name:"Walker",pos:"RB"},{n:3,name:"Dias",pos:"CB"},
+  {n:6,name:"Aké",pos:"CB"},{n:24,name:"Gvardiol",pos:"LB"},{n:16,name:"Rodri",pos:"CDM"},
+  {n:17,name:"De Bruyne",pos:"CM"},{n:20,name:"Silva",pos:"CM"},{n:47,name:"Foden",pos:"RW"},
+  {n:11,name:"Doku",pos:"LW"},{n:9,name:"Haaland",pos:"ST"},
+  {n:31,name:"Ortega",pos:"GK",sub:true},{n:25,name:"Akanji",pos:"CB",sub:true},
+  {n:8,name:"Kovacic",pos:"CM",sub:true},{n:19,name:"Álvarez",pos:"ST",sub:true},
+  {n:10,name:"Grealish",pos:"LW",sub:true}
+];
+let squad=[...defaultSquad.map(p=>({...p}))];
+
+function renderSquad(){
+  const el=document.getElementById('squadList'); el.innerHTML='';
+  squad.forEach((p,i)=>{
+    const row=document.createElement('div');
+    row.className='player-row'+(p.sub?' sub':'');
+    row.innerHTML=`<div class="num" onclick="editNum(${i})" title="Click to edit">${p.n}</div>
+      <span class="pname" contenteditable="true" onblur="squad[${i}].name=this.textContent.trim()">${p.name}</span>
+      <span class="pos-badge">${p.pos}</span><span class="drag-handle">⠿</span>`;
+    el.appendChild(row);
+  });
+}
+function editNum(i){const v=prompt('Jersey number:',squad[i].n);if(v)squad[i].n=parseInt(v)||squad[i].n;renderSquad();renderTokens();}
+function saveLineup(){localStorage.setItem('pb_squad',JSON.stringify(squad));alert('Lineup saved!');}
+
+// ── FORMATIONS ──
+const formations={
+  '433':[[50,90],[20,70],[40,70],[60,70],[80,70],[30,48],[50,48],[70,48],[20,22],[50,12],[80,22]],
+  '442':[[50,90],[20,70],[40,70],[60,70],[80,70],[20,45],[40,45],[60,45],[80,45],[35,15],[65,15]],
+  '352':[[50,90],[30,70],[50,70],[70,70],[15,50],[35,45],[50,50],[65,45],[85,50],[35,15],[65,15]],
+  '4231':[[50,90],[20,70],[40,70],[60,70],[80,70],[35,52],[65,52],[25,32],[50,32],[75,32],[50,12]],
+  '532':[[50,90],[15,70],[35,70],[50,68],[65,70],[85,70],[30,45],[50,45],[70,45],[35,15],[65,15]]
+};
+let currentFormation='433';
+
+// ── PITCH SVG ──
+const PW=500,PH=700;
+function createPitch(){
+  const c=document.getElementById('pitchContainer');
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox',`0 0 ${PW} ${PH}`);svg.setAttribute('class','pitch-svg');svg.id='pitchSvg';
+  // grass stripes
+  let bg='';for(let i=0;i<14;i++){bg+=`<rect x="0" y="${i*50}" width="${PW}" height="50" fill="${i%2===0?'#2d8a4e':'#267842'}"/>`;}
+  svg.innerHTML=bg+`
+    <rect x="20" y="20" width="460" height="660" fill="none" stroke="#fff" stroke-width="2" rx="2"/>
+    <line x1="20" y1="350" x2="480" y2="350" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="250" cy="350" r="60" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="250" cy="350" r="3" fill="#fff"/>
+    <rect x="130" y="20" width="240" height="120" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <rect x="180" y="20" width="140" height="50" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <rect x="130" y="540" width="240" height="140" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <rect x="180" y="630" width="140" height="50" fill="none" stroke="#fff" stroke-width="1.5"/>
+    <circle cx="250" cy="150" r="3" fill="#fff"/>
+    <circle cx="250" cy="550" r="3" fill="#fff"/>
+    <rect x="210" y="0" width="80" height="20" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="1"/>
+    <rect x="210" y="680" width="80" height="20" fill="rgba(255,255,255,.08)" stroke="#fff" stroke-width="1"/>
+    <g id="drawingsLayer"></g><g id="tokensLayer"></g>`;
+  c.innerHTML='';c.appendChild(svg);
+  setupPitchEvents(svg);
+}
+
+// ── TOKENS ──
+let tokenEls=[];
+function renderTokens(){
+  const g=document.getElementById('tokensLayer');g.innerHTML='';tokenEls=[];
+  const pos=formations[currentFormation];
+  squad.filter(p=>!p.sub).forEach((p,i)=>{
+    const [px,py]=pos[i]||[50,50];
+    const x=20+px/100*460, y=20+py/100*660;
+    p._x=x;p._y=y;
+    const grp=document.createElementNS('http://www.w3.org/2000/svg','g');
+    grp.setAttribute('class','token');grp.setAttribute('transform',`translate(${x},${y})`);
+    grp.dataset.idx=i;
+    grp.innerHTML=`<circle class="main" r="16" fill="#2563eb"/>
+      <text class="num" dy="1">${p.n}</text>
+      <text class="lbl" y="26">${p.name.split(' ').pop()}</text>`;
+    g.appendChild(grp);tokenEls.push(grp);
+  });
+  setupDrag();
+}
+function changeFormation(v){currentFormation=v;const pos=formations[v];
+  squad.filter(p=>!p.sub).forEach((p,i)=>{
+    const [px,py]=pos[i]||[50,50];p._x=20+px/100*460;p._y=20+py/100*660;
+    tokenEls[i].setAttribute('transform',`translate(${p._x},${p._y})`);
+  });
+}
+
+// ── DRAG TOKENS ──
+let dragToken=null,dragOff={x:0,y:0};
+function setupDrag(){
+  tokenEls.forEach(t=>{
+    t.addEventListener('pointerdown',e=>{
+      if(drawTool!=='select')return;
+      e.stopPropagation();dragToken=t;
+      const svg=document.getElementById('pitchSvg');
+      const pt=svgPoint(svg,e);
+      const idx=parseInt(t.dataset.idx);const p=squad.filter(p=>!p.sub)[idx];
+      dragOff.x=pt.x-p._x;dragOff.y=pt.y-p._y;
+    });
+  });
+}
+function svgPoint(svg,e){const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse());}
+document.addEventListener('pointermove',e=>{
+  if(!dragToken)return;const svg=document.getElementById('pitchSvg');const pt=svgPoint(svg,e);
+  const idx=parseInt(dragToken.dataset.idx);const p=squad.filter(p=>!p.sub)[idx];
+  p._x=Math.max(20,Math.min(480,pt.x-dragOff.x));p._y=Math.max(20,Math.min(680,pt.y-dragOff.y));
+  dragToken.setAttribute('transform',`translate(${p._x},${p._y})`);
+});
+document.addEventListener('pointerup',()=>{dragToken=null;});
+
+// ── DRAWING ──
+let drawTool='select',drawPts=[],drawings=[];
+function setDrawTool(t,btn){drawTool=t;document.querySelectorAll('.draw-toolbar button').forEach(b=>b.classList.remove('active'));if(btn)btn.classList.add('active');}
+function clearDrawings(){document.getElementById('drawingsLayer').innerHTML='';drawings=[];drawPts=[];}
+
+function setupPitchEvents(svg){
+  svg.addEventListener('pointerdown',e=>{
+    if(drawTool==='select'||dragToken)return;
+    const pt=svgPoint(svg,e);drawPts.push({x:pt.x,y:pt.y});
+    if(drawTool==='curved'&&drawPts.length<3)return;
+    finishDraw();
+  });
+}
+function finishDraw(){
+  const g=document.getElementById('drawingsLayer');
+  if(drawPts.length<2&&drawTool!=='curved')return;
+  const el=document.createElementNS('http://www.w3.org/2000/svg','path');
+  let d='';
+  if(drawTool==='curved'&&drawPts.length>=3){
+    d=`M${drawPts[0].x},${drawPts[0].y} Q${drawPts[1].x},${drawPts[1].y} ${drawPts[2].x},${drawPts[2].y}`;
+  }else{
+    d=`M${drawPts[0].x},${drawPts[0].y} L${drawPts[drawPts.length-1].x},${drawPts[drawPts.length-1].y}`;
+  }
+  el.setAttribute('d',d);el.setAttribute('fill','none');
+  el.setAttribute('stroke',drawTool==='dashed'?'#facc15':'#fff');
+  el.setAttribute('stroke-width','2');
+  if(drawTool==='dashed')el.setAttribute('stroke-dasharray','6 4');
+  if(drawTool==='arrow'){
+    const id='ah'+Date.now();
+    let mk=document.getElementById('arrowMarker');
+    if(!mk){
+      const defs=document.createElementNS('http://www.w3.org/2000/svg','defs');
+      defs.innerHTML=`<marker id="arrowMarker" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto"><path d="M0,0 L8,3 L0,6" fill="#fff"/></marker>`;
+      document.getElementById('pitchSvg').insertBefore(defs,document.getElementById('pitchSvg').firstChild);
+    }
+    el.setAttribute('marker-end','url(#arrowMarker)');
+  }
+  g.appendChild(el);drawings.push(el);drawPts=[];
+}
+
+// ── PLAYBACK ──
+let isRecording=false,playData=[],recInterval=null,isPlaying=false,playFrame=0,playRAF=null;
+function toggleRecord(){
+  if(isRecording){isRecording=false;clearInterval(recInterval);document.getElementById('recIndicator').classList.add('hidden');
+    document.getElementById('btnRecord').textContent='⏺ Record';
+    document.getElementById('frameCount').textContent=playData.length+' frames';
+  }else{
+    playData=[];isRecording=true;
+    document.getElementById('recIndicator').classList.remove('hidden');
+    document.getElementById('btnRecord').textContent='⏹ Stop Rec';
+    recInterval=setInterval(()=>{
+      const frame=squad.filter(p=>!p.sub).map(p=>({x:p._x,y:p._y}));
+      playData.push(frame);
+      document.getElementById('frameCount').textContent=playData.length+' frames';
+    },500);
+  }
+}
+function playBack(){
+  if(playData.length<2||isPlaying)return;isPlaying=true;playFrame=0;
+  document.getElementById('btnPlay').textContent='▶ Playing...';
+  const starters=squad.filter(p=>!p.sub);
+  function step(){
+    if(playFrame>=playData.length-1){isPlaying=false;document.getElementById('btnPlay').textContent='▶ Play';return;}
+    const f=playData[playFrame],fn=playData[playFrame+1];
+    let t=0;
+    function animate(){
+      t+=1/30;if(t>1)t=1;
+      starters.forEach((p,i)=>{
+        p._x=f[i].x+(fn[i].x-f[i].x)*t;p._y=f[i].y+(fn[i].y-f[i].y)*t;
+        tokenEls[i].setAttribute('transform',`translate(${p._x},${p._y})`);
+      });
+      if(t<1){playRAF=requestAnimationFrame(animate);}
+      else{playFrame++;setTimeout(()=>step(),16);}
+    }
+    animate();
+  }
+  step();
+}
+function stopPlayback(){isPlaying=false;cancelAnimationFrame(playRAF);document.getElementById('btnPlay').textContent='▶ Play';changeFormation(currentFormation);}
+
+// ── OPPONENT FETCH ──
+async function fetchOpponent(){
+  const name=document.getElementById('oppName').value.trim();if(!name)return;
+  const list=document.getElementById('oppList');
+  list.innerHTML=Array(11).fill('<div class="skeleton"></div>').join('');
+  try{
+    const prompt=`Give me the likely starting XI for ${name} based on their most recent Premier League match. Format as JSON array: [{\"number\":0,\"name\":\"\",\"position\":\"\",\"recentRating\":0,\"note\":\"\"}] where note is a 1-sentence scouting note. JSON only, no markdown, no backticks.`;
+    const data=await callGemini(prompt);
+    list.innerHTML='';
+    data.forEach(p=>{
+      const rc=ratingColor(p.recentRating);
+      const row=document.createElement('div');row.className='opp-row';
+      row.innerHTML=`<div class="num">${p.number}</div><span class="oname">${p.name}</span>
+        <span class="opos">${p.position}</span>
+        <span class="rating-pill" style="background:${rc}">${p.recentRating.toFixed(1)}</span>
+        <div class="note-tip">${p.note||''}</div>`;
+      list.appendChild(row);
+    });
+  }catch(e){list.innerHTML='<div style="padding:12px;color:var(--red);font-size:12px">Could not fetch data. Try again.</div>';}
+}
+
+// ── POST-MATCH ANALYSIS ──
+async function analyseMatch(){
+  const inp=document.getElementById('matchInput').value.trim();if(!inp)return;
+  document.getElementById('postLoading').classList.remove('hidden');
+  document.getElementById('postResults').classList.add('hidden');
+  document.getElementById('postError').classList.add('hidden');
+  try{
+    const prompt=`For the match ${inp}, give me the player ratings for BOTH teams. Format as JSON: {"homeTeam":{"name":"","players":[{"number":0,"name":"","position":"","rating":0,"summary":""}]},"awayTeam":{"name":"","players":[{"number":0,"name":"","position":"","rating":0,"summary":""}]},"matchScore":"2-0","matchDate":"...","keyMoments":["...","..."]} Ratings out of 10. summary is 1 sentence. JSON only, no markdown, no backticks.`;
+    const data=await callGemini(prompt);
+    document.getElementById('postLoading').classList.add('hidden');
+    document.getElementById('postResults').classList.remove('hidden');
+    document.getElementById('scoreBanner').innerHTML=`${data.homeTeam.name} <span>${data.matchScore}</span> ${data.awayTeam.name}<br><small style="font-size:12px;color:var(--text2)">${data.matchDate||''}</small>`;
+    renderTeamCard('homeCard',data.homeTeam,'#3b82f6');
+    renderTeamCard('awayCard',data.awayTeam,'#ef4444');
+    renderTimeline(data.keyMoments||[]);
+    renderStats(data);
+  }catch(e){
+    document.getElementById('postLoading').classList.add('hidden');
+    document.getElementById('postError').classList.remove('hidden');
+    document.getElementById('postError').textContent='Could not fetch data. Try again.';
+  }
+}
+
+function renderTeamCard(id,team,color){
+  const el=document.getElementById(id);
+  const sorted=[...team.players].sort((a,b)=>b.rating-a.rating);
+  const bestN=sorted[0]?.name||'';
+  // mini pitch
+  let pitchSvg=`<svg viewBox="0 0 200 280" style="width:100%;height:220px;background:#1a3d20">
+    <rect x="10" y="10" width="180" height="260" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+    <line x1="10" y1="140" x2="190" y2="140" stroke="rgba(255,255,255,.3)" stroke-width="1"/>
+    <circle cx="100" cy="140" r="25" fill="none" stroke="rgba(255,255,255,.3)"/>`;
+  const posMap={GK:[100,250],CB:[70,210],CB2:[130,210],LB:[25,200],RB:[175,200],CDM:[100,165],CM:[70,140],CM2:[130,140],LM:[25,130],RM:[175,130],CAM:[100,110],LW:[30,70],RW:[170,70],ST:[100,40],ST2:[80,40],CF:[100,60]};
+  const usedPos={};
+  team.players.forEach(p=>{
+    let key=p.position.replace(/\s/g,'').toUpperCase();
+    if(usedPos[key]){key=key+'2';}usedPos[key]=true;
+    const coord=posMap[key]||[100,140];
+    const rc=ratingColor(p.rating);
+    pitchSvg+=`<circle cx="${coord[0]}" cy="${coord[1]}" r="14" fill="${rc}" stroke="#fff" stroke-width="1"/>
+      <text x="${coord[0]}" y="${coord[1]}" text-anchor="middle" dominant-baseline="central" fill="#000" font-size="9" font-weight="700">${p.rating.toFixed(1)}</text>`;
+  });
+  pitchSvg+=`</svg>`;
+  // table
+  let table=`<table class="post-table"><thead><tr><th>#</th><th>Name</th><th>Pos</th><th>Rating</th><th>Summary</th></tr></thead><tbody>`;
+  sorted.forEach(p=>{
+    const isBest=p.name===bestN;
+    table+=`<tr class="${isBest?'best':''}"><td>${p.number}</td><td style="font-weight:600">${p.name}</td><td>${p.position}</td>
+      <td><span class="r-pill" style="background:${ratingColor(p.rating)}">${p.rating.toFixed(1)}</span></td>
+      <td style="font-size:10px;color:var(--text2)">${p.summary||''}</td></tr>`;
+  });
+  table+=`</tbody></table>`;
+  el.innerHTML=`<div class="team-card-head"><div class="dot" style="background:${color}"></div>${team.name}</div>${pitchSvg}${table}`;
+}
+
+function renderTimeline(moments){
+  const bar=document.getElementById('timelineBar');bar.innerHTML='';
+  moments.forEach((m,i)=>{
+    const dot=document.createElement('div');dot.className='tl-dot';
+    dot.style.left=(i/(moments.length-1||1)*100)+'%';
+    dot.title=m;
+    dot.onclick=(e)=>{
+      const popup=document.getElementById('momentPopup');
+      popup.textContent=m;popup.style.display='block';
+      popup.style.left=e.clientX+'px';popup.style.top=(e.clientY-60)+'px';
+      setTimeout(()=>popup.style.display='none',3000);
+    };
+    bar.appendChild(dot);
+  });
+}
+
+function renderStats(data){
+  const grid=document.getElementById('statsGrid');
+  const hp=data.homeTeam.players,ap=data.awayTeam.players;
+  const hAvg=(hp.reduce((s,p)=>s+p.rating,0)/hp.length).toFixed(1);
+  const aAvg=(ap.reduce((s,p)=>s+p.rating,0)/ap.length).toFixed(1);
+  const sc=data.matchScore.split('-').map(Number);
+  const hBest=hp.reduce((a,b)=>a.rating>b.rating?a:b);
+  const aBest=ap.reduce((a,b)=>a.rating>b.rating?a:b);
+  const hWorst=hp.reduce((a,b)=>a.rating<b.rating?a:b);
+  const aWorst=ap.reduce((a,b)=>a.rating<b.rating?a:b);
+  grid.innerHTML=`
+    ${statBox('Goals',sc[0]||0,sc[1]||0,5)}
+    ${statBox('Avg Rating',hAvg,aAvg,10)}
+    ${statBox('Best Player',hBest.rating.toFixed(1)+'<br><small>'+hBest.name+'</small>',aBest.rating.toFixed(1)+'<br><small>'+aBest.name+'</small>',10)}
+    ${statBox('Worst Player',hWorst.rating.toFixed(1)+'<br><small>'+hWorst.name+'</small>',aWorst.rating.toFixed(1)+'<br><small>'+aWorst.name+'</small>',10)}`;
+  // animate bars
+  setTimeout(()=>{grid.querySelectorAll('.sbar').forEach(b=>{b.style.height=b.dataset.h+'px';});},100);
+}
+function statBox(label,hv,av,max){
+  const hn=parseFloat(hv)||0,an=parseFloat(av)||0;
+  return `<div class="stat-box"><div class="stat-label">${label}</div>
+    <div class="stat-bars"><div class="sbar" style="background:var(--accent);height:0" data-h="${hn/max*40}"></div>
+    <div class="sbar" style="background:var(--red);height:0" data-h="${an/max*40}"></div></div>
+    <div class="stat-vals"><span class="sv-home">${hv}</span><span class="sv-away">${av}</span></div></div>`;
+}
+
+// ── HELPERS ──
+function ratingColor(r){return r>=8?'var(--green)':r>=6.5?'var(--yellow)':'var(--red)';}
+
+function switchMode(m){
+  document.getElementById('preMode').classList.toggle('active',m==='pre');
+  document.getElementById('postMode').classList.toggle('active',m==='post');
+  document.querySelectorAll('.mode-toggle button').forEach((b,i)=>{b.classList.toggle('active',i===(m==='pre'?0:1));});
+}
+
+// ── INIT ──
+renderSquad();createPitch();renderTokens();
+</script>
+</body>
+</html>
